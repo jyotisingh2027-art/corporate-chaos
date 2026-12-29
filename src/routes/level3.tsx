@@ -5,7 +5,8 @@ import { TopAppBar } from "@/components/chaos/TopAppBar";
 import { SideNavBar } from "@/components/chaos/SideNavBar";
 import { ReportToHRModal } from "@/components/chaos/ReportToHRModal";
 import { LevelReveal, useLevelReveal } from "@/components/chaos/LevelReveal";
-import { OfficeCanvas, type Mover, type OtherPlayer } from "@/components/level3/OfficeCanvas";
+import { type Mover, type OtherPlayer } from "@/components/level3/OfficeCanvas";
+import { Office3D } from "@/components/level3/Office3D";
 import { CrisisHero, RoleBadge } from "@/components/level3/CrisisHero";
 import {
   AWAY_INFO,
@@ -312,6 +313,14 @@ function Level3Page() {
           dy = ty / d;
         }
       }
+    }
+    // Arrow keys follow the screen: rotate key input to match the 3D camera angle
+    if ((dx || dy) && !me.target) {
+      const a = (40 * Math.PI) / 180;
+      const rx = dx * Math.cos(a) + dy * Math.sin(a);
+      const ry = -dx * Math.sin(a) + dy * Math.cos(a);
+      dx = rx;
+      dy = ry;
     }
     let moved = false;
     if (dx || dy) {
@@ -756,6 +765,7 @@ function Game({
   onExit: () => void;
 }) {
   const myRole = roleById(role);
+  const [zoomOut, setZoomOut] = useState(false);
   const mine = snap?.players[myId];
   const dialog = snap?.dialogs[myId];
   const dialogNpc = dialog ? npcById(dialog.npc) : null;
@@ -797,6 +807,13 @@ function Game({
         <div className="flex items-center gap-2 rounded-lg border-2 border-outline-variant px-4 py-2 font-label text-label-sm uppercase text-on-surface">
           <span className="text-lg" aria-hidden>{myRole.emoji}</span> {name} · {myRole.title}
         </div>
+        <button
+          type="button"
+          onClick={() => setZoomOut((z) => !z)}
+          className="flex items-center gap-2 rounded-lg border-2 border-outline-variant px-3 py-2 font-label text-label-sm uppercase text-on-surface hover:border-primary"
+        >
+          <Icon name={zoomOut ? "my_location" : "zoom_out_map"} /> {zoomOut ? "Follow me" : "Whole office"}
+        </button>
         {mine?.coffee && (
           <div className="rounded-lg border-2 border-tertiary px-3 py-2 font-label text-label-sm uppercase text-tertiary">☕ Holding coffee</div>
         )}
@@ -820,7 +837,7 @@ function Game({
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-3">
-          <OfficeCanvas
+          <Office3D
             snapRef={snapRef}
             meRef={meRef}
             myName={name}
@@ -828,6 +845,7 @@ function Game({
             othersRef={othersRef}
             highlightRef={highlightRef}
             onFrame={onFrame}
+            zoomOut={zoomOut}
           />
           <div className="flex flex-wrap items-center gap-3">
             <button
