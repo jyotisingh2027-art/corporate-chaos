@@ -9,8 +9,11 @@ import {
   DAY_START_MIN,
   EVENTS,
   GAME_MIN_PER_SEC,
+  MAP_H,
+  MAP_W,
   NPCS,
   PLACES,
+  isBlocked,
   SECTIONS,
   npcById,
   resultTitle,
@@ -62,7 +65,83 @@ type NpcRuntime = NpcSnap & {
   next: "away" | "desk" | null;
   pendingAway: Away | null;
   eventHold: boolean;
+  path: { x: number; y: number }[];
 };
+
+// ---- Grid path-finding so coworkers use doors instead of walking through walls ----
+let GRID: boolean[][] | null = null;
+function grid() {
+  if (GRID) return GRID;
+  GRID = [];
+  for (let y = 0; y < MAP_H; y++) {
+    const row: boolean[] = [];
+    for (let x = 0; x < MAP_W; x++) row.push(!isBlocked(x + 0.5, y + 0.5, 0.3));
+    GRID.push(row);
+  }
+  return GRID;
+}
+
+function nearestOpen(cx: number, cy: number) {
+  const g = grid();
+  if (g[cy]?.[cx]) return { cx, cy };
+  for (let r = 1; r < 4; r++) {
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++) if (g[cy + dy]?.[cx + dx]) return { cx: cx + dx, cy: cy + dy };
+  }
+  return { cx, cy };
+}
+
+export function findPath(fx: number, fy: number, tx: number, ty: number) {
+  const g = grid();
+  const s = nearestOpen(Math.floor(fx), Math.floor(fy));
+  const t = nearestOpen(Math.floor(tx), Math.floor(ty));
+  const key = (x: number, y: number) => y * MAP_W + x;
+  const prev = new Map<number, number>();
+  const q: [number, number][] = [[s.cx, s.cy]];
+  prev.set(key(s.cx, s.cy), -1);
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  while (q.length) {
+    const [x, y] = q.shift()!;
+    if (x === t.cx && y === t.cy) break;
+    for (const [dx, dy] of dirs) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (!g[ny]?.[nx] || prev.has(key(nx, ny))) continue;
+      if (dx && dy && (!g[y][nx] || !g[ny][x])) continue; // no corner cutting
+      prev.set(key(nx, ny), key(x, y));
+      q.push([nx, ny]);
+    }
+  }
+  if (!prev.has(key(t.cx, t.cy))) return [{ x: tx, y: ty }];
+  const cells: { x: number; y: number }[] = [];
+  let k = key(t.cx, t.cy);
+  while (k !== -1) {
+    cells.unshift({ x: (k % MAP_W) + 0.5, y: Math.floor(k / MAP_W) + 0.5 });
+    k = prev.get(k)!;
+  }
+  cells.shift(); // drop the start cell
+  // Drop collinear points for smoother walking
+  const out: { x: number; y: number }[] = [];
+  for (let i = 0; i < cells.length; i++) {
+    const a = out[out.length - 1];
+    const b = cells[i];
+    const c = cells[i + 1];
+    if (a && c && Math.sign(b.x - a.x) === Math.sign(c.x - b.x) && Math.sign(b.y - a.y) === Math.sign(c.y - b.y)) continue;
+    out.push(b);
+  }
+  out.push({ x: tx, y: ty });
+  return out;
+}
+
+function pathLength(x: number, y: number, p: { x: number; y: number }[]) {
+  let d = 0;
+  for (const q of p) {
+    d += Math.hypot(q.x - x, q.y - y);
+    x = q.x;
+    y = q.y;
+  }
+  return d;
+}
 
 const WALK = 2.4;
 const NEAR = 1.9;
@@ -111,6 +190,7 @@ export class OfficeSim {
         next: sleepy ? null : "away",
         pendingAway: null,
         eventHold: false,
+        path: [],
       } satisfies NpcRuntime;
     });
     this.say("☀️ 9:00 AM. The Q4 Strategy Deck is due to the CEO at 6:00 PM.", null, "info");
@@ -148,6 +228,13 @@ export class OfficeSim {
     if (this.log.length > 40) this.log.splice(0, this.log.length - 40);
   }
 
+  private walkTo(n: NpcRuntime, tx: number, ty: number) {
+    n.tx = tx;
+    n.ty = ty;
+    n.path = findPath(n.x, n.y, tx, ty);
+    return pathLength(n.x, n.y, n.path);
+  }
+
   private sendAway(n: NpcRuntime, away: Away, seconds: number) {
     const info = AWAY_INFO[away];
     n.away = away;
@@ -155,9 +242,21 @@ export class OfficeSim {
     n.pendingAway = away;
     const def = npcById(n.id)!;
     const target = info.place === "here" ? def.desk : PLACES[info.place];
-    n.tx = target.x + (info.place === "here" ? 0 : rand(-0.8, 0.8));
-    n.ty = target.y + (info.place === "here" ? 0 : rand(-0.4, 0.4));
-    n.until = this.t + seconds + (n.status === "walking" ? dist(n.x, n.y, n.tx, n.ty) / WALK : 0);
+    let walk = 0;
+    if (n.status === "walking") {
+      let tx = target.x + rand(-0.8, 0.8);
+      let ty = target.y + rand(-0.4, 0.4);
+      if (isBlocked(tx, ty, 0.25)) {
+        tx = target.x;
+        ty = target.y;
+      }
+      walk = this.walkTo(n, tx, ty) / WALK;
+    } else {
+      n.tx = def.desk.x;
+      n.ty = def.desk.y;
+      n.path = [];
+    }
+    n.until = this.t + seconds + walk;
     n.next = "desk";
   }
 
@@ -165,10 +264,15 @@ export class OfficeSim {
     const def = npcById(n.id)!;
     n.away = null;
     n.pendingAway = null;
-    n.tx = def.desk.x;
-    n.ty = def.desk.y;
-    n.status = dist(n.x, n.y, n.tx, n.ty) < 0.05 ? "desk" : "walking";
-    n.until = this.t + rand(16, 30) + dist(n.x, n.y, n.tx, n.ty) / WALK;
+    const close = dist(n.x, n.y, def.desk.x, def.desk.y) < 0.05;
+    const walk = close ? 0 : this.walkTo(n, def.desk.x, def.desk.y) / WALK;
+    if (close) {
+      n.tx = def.desk.x;
+      n.ty = def.desk.y;
+      n.path = [];
+    }
+    n.status = close ? "desk" : "walking";
+    n.until = this.t + rand(16, 30) + walk;
     n.next = "away";
   }
 
@@ -197,8 +301,13 @@ export class OfficeSim {
           n.eventHold = true;
           n.away = ev.id === "cake" ? "lunch" : "meeting";
           n.status = "walking";
-          n.tx = place.x + rand(-2, 2);
-          n.ty = place.y + rand(-0.6, 0.6);
+          let tx = place.x + rand(-2, 2);
+          let ty = place.y + rand(-0.6, 0.6);
+          if (isBlocked(tx, ty, 0.25)) {
+            tx = place.x;
+            ty = place.y;
+          }
+          this.walkTo(n, tx, ty);
           n.until = this.event.until + 1;
           n.next = "desk";
         }
@@ -208,15 +317,24 @@ export class OfficeSim {
     // NPC movement + routines
     for (const n of this.npcs) {
       if (n.status === "walking") {
-        const d = dist(n.x, n.y, n.tx, n.ty);
-        const step = WALK * dt;
-        if (d <= step) {
-          n.x = n.tx;
-          n.y = n.ty;
-          n.status = n.away ? "away" : "desk";
-        } else {
-          n.x += ((n.tx - n.x) / d) * step;
-          n.y += ((n.ty - n.y) / d) * step;
+        let step = WALK * dt;
+        while (step > 0) {
+          const wp = n.path[0] ?? { x: n.tx, y: n.ty };
+          const d = dist(n.x, n.y, wp.x, wp.y);
+          if (d <= step) {
+            n.x = wp.x;
+            n.y = wp.y;
+            step -= d;
+            if (n.path.length) n.path.shift();
+            if (!n.path.length) {
+              n.status = n.away ? "away" : "desk";
+              break;
+            }
+          } else {
+            n.x += ((wp.x - n.x) / d) * step;
+            n.y += ((wp.y - n.y) / d) * step;
+            step = 0;
+          }
         }
       }
       if (n.eventHold) continue;
@@ -340,6 +458,7 @@ export class OfficeSim {
           n.eventHold = false;
           this.sendHome(n);
           n.status = "desk";
+          n.path = [];
           n.x = def.desk.x;
           n.y = def.desk.y;
           return this.say(`☕ → ${def.name}: "${def.wakeLine}" (back at desk)`, pid, "good");

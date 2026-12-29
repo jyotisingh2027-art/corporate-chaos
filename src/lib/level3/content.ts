@@ -1,80 +1,153 @@
 // Level 3 — "The Deliverable". Static content: map, roles, coworkers, dialogs, events.
-// Everything is in tile units. The office is MAP_W x MAP_H tiles.
+// Everything is in tile units. The office is MAP_W x MAP_H tiles; walls are whole tiles.
 
 export const MAP_W = 30;
 export const MAP_H = 18;
 
 export type RoleId = "manager" | "engineer" | "marketing" | "sales" | "finance" | "hr";
 export type SectionId = "tech" | "campaign" | "revenue" | "budget" | "people";
-export type Zone = {
-  id: string;
-  label: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  floor: string;
-};
-export type Rect = { x: number; y: number; w: number; h: number; kind: "desk" | "table" | "plant" | "machine" | "sofa" | "stall" };
+export type Floor = "plank" | "wood" | "carpet" | "lilac" | "checker" | "tile" | "stone" | "rug";
+export type Zone = { id: string; label: string; x: number; y: number; w: number; h: number; floor: Floor };
+export type Kind =
+  | "desk"
+  | "bigdesk"
+  | "table"
+  | "plant"
+  | "cooler"
+  | "vending"
+  | "rack"
+  | "printer"
+  | "cabinet"
+  | "shelf"
+  | "counter"
+  | "fridge"
+  | "roundtable"
+  | "toilet"
+  | "sink"
+  | "sofa"
+  | "armchair"
+  | "beanbag";
+export type Rect = { x: number; y: number; w: number; h: number; kind: Kind };
+export type WallDeco = { x: number; y: number; kind: "window" | "whiteboard" | "moodboard" | "tv" | "clock" | "ac" | "poster" | "exit" | "mirror" };
 export type Spot = { x: number; y: number };
 
+// Floors (drawn first; the middle band doubles as the corridor)
 export const ZONES: Zone[] = [
-  { id: "eng", label: "ENGINEERING", x: 1, y: 1, w: 8, h: 5, floor: "#1f3a2c" },
-  { id: "mkt", label: "MARKETING", x: 10, y: 1, w: 8, h: 5, floor: "#3a2c3f" },
-  { id: "ceo", label: "CEO CABIN", x: 20, y: 1, w: 9, h: 5, floor: "#3d3420" },
-  { id: "sales", label: "SALES FLOOR", x: 1, y: 7, w: 8, h: 5, floor: "#3a2a22" },
-  { id: "conf", label: "QUICK SYNC ROOM", x: 10, y: 7, w: 8, h: 5, floor: "#22313d" },
-  { id: "fin", label: "FINANCE", x: 20, y: 7, w: 9, h: 5, floor: "#26352a" },
-  { id: "hr", label: "HR", x: 1, y: 13, w: 8, h: 4, floor: "#3d2530" },
-  { id: "pantry", label: "PANTRY ☕", x: 10, y: 13, w: 8, h: 4, floor: "#33301f" },
-  { id: "wc", label: "WASHROOM 🚻", x: 20, y: 13, w: 4, h: 4, floor: "#203338" },
-  { id: "nap", label: "INTERN CORNER", x: 25, y: 13, w: 4, h: 4, floor: "#2b2b3d" },
+  { id: "eng", label: "ENGINEERING", x: 1, y: 1, w: 8, h: 5, floor: "plank" },
+  { id: "mkt", label: "MARKETING", x: 10, y: 1, w: 9, h: 5, floor: "wood" },
+  { id: "ceo", label: "CEO CABIN", x: 20, y: 1, w: 9, h: 5, floor: "carpet" },
+  { id: "mid", label: "", x: 1, y: 7, w: 28, h: 5, floor: "tile" },
+  { id: "sales", label: "SALES FLOOR", x: 1, y: 7, w: 8, h: 5, floor: "plank" },
+  { id: "sync", label: "QUICK SYNC ZONE", x: 11, y: 8, w: 7, h: 3, floor: "rug" },
+  { id: "fin", label: "FINANCE", x: 20, y: 7, w: 9, h: 5, floor: "plank" },
+  { id: "hr", label: "HR", x: 1, y: 13, w: 8, h: 4, floor: "lilac" },
+  { id: "pantry", label: "PANTRY", x: 10, y: 13, w: 9, h: 4, floor: "checker" },
+  { id: "wc", label: "WASHROOM", x: 20, y: 13, w: 4, h: 4, floor: "stone" },
+  { id: "nap", label: "INTERN LOUNGE", x: 25, y: 13, w: 4, h: 4, floor: "wood" },
+];
+
+// Walls are full tiles. Gaps in the two horizontal walls are the doors.
+export const WALLS: { x: number; y: number; w: number; h: number }[] = [
+  { x: 0, y: 0, w: 30, h: 1 },
+  { x: 0, y: 17, w: 30, h: 1 },
+  { x: 0, y: 0, w: 1, h: 18 },
+  { x: 29, y: 0, w: 1, h: 18 },
+  // top rooms / open floor (doors at x4-5, 13-14, 23-24)
+  { x: 1, y: 6, w: 3, h: 1 },
+  { x: 6, y: 6, w: 7, h: 1 },
+  { x: 15, y: 6, w: 8, h: 1 },
+  { x: 25, y: 6, w: 4, h: 1 },
+  // open floor / bottom rooms (doors at x4-5, 13-14, 21-22, 26-27)
+  { x: 1, y: 12, w: 3, h: 1 },
+  { x: 6, y: 12, w: 7, h: 1 },
+  { x: 15, y: 12, w: 6, h: 1 },
+  { x: 23, y: 12, w: 3, h: 1 },
+  { x: 28, y: 12, w: 1, h: 1 },
+  // room dividers
+  { x: 9, y: 1, w: 1, h: 5 },
+  { x: 19, y: 1, w: 1, h: 5 },
+  { x: 9, y: 13, w: 1, h: 4 },
+  { x: 19, y: 13, w: 1, h: 4 },
+  { x: 24, y: 13, w: 1, h: 4 },
+];
+
+export const WALL_DECOR: WallDeco[] = [
+  { x: 2, y: 0, kind: "window" },
+  { x: 5, y: 0, kind: "window" },
+  { x: 7, y: 0, kind: "ac" },
+  { x: 11, y: 0, kind: "moodboard" },
+  { x: 14, y: 0, kind: "window" },
+  { x: 17, y: 0, kind: "clock" },
+  { x: 22, y: 0, kind: "whiteboard" },
+  { x: 26, y: 0, kind: "window" },
+  { x: 2, y: 6, kind: "poster" },
+  { x: 14, y: 6, kind: "tv" },
+  { x: 27, y: 6, kind: "exit" },
+  { x: 2, y: 12, kind: "poster" },
+  { x: 16, y: 12, kind: "clock" },
+  { x: 21, y: 12, kind: "mirror" },
 ];
 
 export const OBSTACLES: Rect[] = [
-  // Engineering desks
+  // Engineering
   { x: 2, y: 2, w: 2, h: 1, kind: "desk" },
-  { x: 5, y: 2, w: 2, h: 1, kind: "desk" },
-  { x: 2, y: 4, w: 2, h: 1, kind: "desk" },
-  // Marketing desks + moodboard
+  { x: 6, y: 2, w: 2, h: 1, kind: "desk" },
+  { x: 8, y: 1, w: 1, h: 1, kind: "rack" },
+  { x: 1, y: 1, w: 1, h: 1, kind: "plant" },
+  { x: 1, y: 5, w: 1, h: 1, kind: "cooler" },
+  // Marketing
   { x: 11, y: 2, w: 2, h: 1, kind: "desk" },
   { x: 15, y: 2, w: 2, h: 1, kind: "desk" },
-  { x: 16, y: 4, w: 1, h: 1, kind: "plant" },
-  // CEO desk
-  { x: 23, y: 2, w: 3, h: 1, kind: "desk" },
+  { x: 18, y: 1, w: 1, h: 1, kind: "plant" },
+  { x: 18, y: 4, w: 1, h: 2, kind: "beanbag" },
+  // CEO cabin
+  { x: 23, y: 2, w: 3, h: 1, kind: "bigdesk" },
+  { x: 20, y: 1, w: 2, h: 1, kind: "shelf" },
   { x: 28, y: 1, w: 1, h: 1, kind: "plant" },
-  // Sales desks
+  { x: 20, y: 4, w: 1, h: 1, kind: "armchair" },
+  { x: 21, y: 4, w: 1, h: 1, kind: "armchair" },
+  { x: 28, y: 5, w: 1, h: 1, kind: "plant" },
+  // Open floor
   { x: 2, y: 8, w: 2, h: 1, kind: "desk" },
   { x: 5, y: 8, w: 2, h: 1, kind: "desk" },
-  { x: 5, y: 10, w: 2, h: 1, kind: "desk" },
-  // Conference table
-  { x: 12, y: 9, w: 4, h: 1, kind: "table" },
-  // Finance desks
-  { x: 22, y: 8, w: 2, h: 1, kind: "desk" },
+  { x: 1, y: 11, w: 1, h: 1, kind: "printer" },
+  { x: 10, y: 7, w: 1, h: 1, kind: "vending" },
+  { x: 18, y: 7, w: 1, h: 1, kind: "cooler" },
+  { x: 12, y: 9, w: 5, h: 1, kind: "table" },
+  { x: 21, y: 8, w: 2, h: 1, kind: "desk" },
   { x: 25, y: 8, w: 2, h: 1, kind: "desk" },
-  // HR desk + sofa
+  { x: 28, y: 7, w: 1, h: 1, kind: "cabinet" },
+  { x: 28, y: 11, w: 1, h: 1, kind: "plant" },
+  // HR
   { x: 2, y: 14, w: 2, h: 1, kind: "desk" },
-  { x: 5, y: 15, w: 3, h: 1, kind: "sofa" },
-  // Pantry coffee machine + table
-  { x: 11, y: 13, w: 1, h: 1, kind: "machine" },
-  { x: 14, y: 15, w: 2, h: 1, kind: "table" },
-  // Washroom stalls
-  { x: 21, y: 13, w: 1, h: 1, kind: "stall" },
-  { x: 23, y: 13, w: 1, h: 1, kind: "stall" },
-  // Intern bean bag
-  { x: 27, y: 15, w: 1, h: 1, kind: "sofa" },
+  { x: 6, y: 14, w: 2, h: 1, kind: "desk" },
+  { x: 1, y: 16, w: 2, h: 1, kind: "sofa" },
+  { x: 8, y: 16, w: 1, h: 1, kind: "plant" },
+  // Pantry
+  { x: 10, y: 13, w: 3, h: 1, kind: "counter" },
+  { x: 17, y: 13, w: 1, h: 1, kind: "fridge" },
+  { x: 18, y: 13, w: 1, h: 1, kind: "vending" },
+  { x: 14, y: 15, w: 2, h: 1, kind: "roundtable" },
+  // Washroom
+  { x: 20, y: 13, w: 1, h: 1, kind: "toilet" },
+  { x: 23, y: 13, w: 1, h: 1, kind: "toilet" },
+  { x: 20, y: 16, w: 1, h: 1, kind: "sink" },
+  // Intern lounge
+  { x: 25, y: 16, w: 2, h: 1, kind: "sofa" },
+  { x: 28, y: 13, w: 1, h: 1, kind: "plant" },
 ];
 
 export const COFFEE_MACHINE: Spot = { x: 11.5, y: 14.4 };
 export const CEO_SPOT: Spot = { x: 24.5, y: 3.6 };
-export const PLAYER_START: Spot = { x: 14, y: 6.5 };
+export const CEO_SEAT: Spot = { x: 24.5, y: 1.9 };
+export const PLAYER_START: Spot = { x: 14.5, y: 10.9 };
 
 export const PLACES: Record<string, Spot> = {
-  pantry: { x: 13, y: 14.5 },
-  wc: { x: 22, y: 15 },
-  conf: { x: 14, y: 10.8 },
-  nap: { x: 26.5, y: 15 },
-  smoke: { x: 18.6, y: 6.5 },
+  pantry: { x: 15, y: 14.3 },
+  wc: { x: 21.5, y: 14.8 },
+  conf: { x: 14.5, y: 8.3 },
+  nap: { x: 26.5, y: 14.8 },
+  smoke: { x: 9.5, y: 10.5 },
 };
 
 export const SECTIONS: { id: SectionId; label: string; icon: string }[] = [
@@ -110,7 +183,7 @@ export const ROLES: RoleDef[] = [
     title: "Engineer",
     emoji: "💻",
     section: "tech",
-    desk: { x: 3, y: 3.3 },
+    desk: { x: 3, y: 3.5 },
     perk: "Do the Tech Roadmap yourself at the Engineering desk.",
     tagline: "It works on my machine.",
   },
@@ -119,7 +192,7 @@ export const ROLES: RoleDef[] = [
     title: "Marketing",
     emoji: "🎨",
     section: "campaign",
-    desk: { x: 12, y: 3.3 },
+    desk: { x: 12, y: 3.5 },
     perk: "Do the Launch Campaign yourself at the Marketing desk.",
     tagline: "Can we make the logo bigger?",
   },
@@ -128,7 +201,7 @@ export const ROLES: RoleDef[] = [
     title: "Sales",
     emoji: "📞",
     section: "revenue",
-    desk: { x: 3, y: 9.3 },
+    desk: { x: 3, y: 9.5 },
     perk: "Do the Revenue Forecast yourself on the Sales floor.",
     tagline: "Already promised it to the client.",
   },
@@ -137,7 +210,7 @@ export const ROLES: RoleDef[] = [
     title: "Finance",
     emoji: "💰",
     section: "budget",
-    desk: { x: 23, y: 9.3 },
+    desk: { x: 22, y: 9.5 },
     perk: "Approve the Budget yourself at the Finance desk.",
     tagline: "Is this in the budget? No.",
   },
@@ -146,7 +219,7 @@ export const ROLES: RoleDef[] = [
     title: "HR",
     emoji: "🧾",
     section: "people",
-    desk: { x: 3, y: 15.3 },
+    desk: { x: 3, y: 15.5 },
     perk: "Do the Hiring Plan yourself at the HR desk.",
     tagline: "Please fill the feedback form first.",
   },
@@ -178,15 +251,36 @@ export type NpcDef = {
   habits: { away: Away; weight: number }[];
   wakeLine: string;
   dialogs: Dialog[];
+  look: Look;
 };
+
+export type Look = {
+  hair: string;
+  skin: string;
+  shirt: string;
+  pants: string;
+  extra?: "glasses" | "tie" | "headphones" | "bun" | "cap" | "bald";
+};
+
+export const ROLE_LOOK: Record<RoleId, Pick<Look, "shirt" | "pants" | "extra">> = {
+  manager: { shirt: "#f4f4f4", pants: "#2b2f3a", extra: "tie" },
+  engineer: { shirt: "#2f3b52", pants: "#1f2633", extra: "headphones" },
+  marketing: { shirt: "#e86fa9", pants: "#3a2a4a" },
+  sales: { shirt: "#3d6fd6", pants: "#1f2a44", extra: "tie" },
+  finance: { shirt: "#5aa36b", pants: "#2f3a33", extra: "glasses" },
+  hr: { shirt: "#8a62c9", pants: "#2c2c3c" },
+};
+
+export const CEO_LOOK: Look = { hair: "#000", skin: "#e8b58f", shirt: "#1e1e24", pants: "#141418", extra: "bald" };
 
 export const NPCS: NpcDef[] = [
   {
     id: "dave",
+    look: { hair: "#3b2a1a", skin: "#e0ac7e", shirt: "#3f4a5c", pants: "#26313f", extra: "headphones" },
     name: "Dev Dave",
     emoji: "🧑‍💻",
     section: "tech",
-    desk: { x: 6, y: 3.3 },
+    desk: { x: 7, y: 3.5 },
     habits: [
       { away: "washroom", weight: 5 },
       { away: "coffee", weight: 2 },
@@ -214,10 +308,11 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: "bianca",
+    look: { hair: "#d9573b", skin: "#f1c7a0", shirt: "#e86fa9", pants: "#3a2a4a", extra: "glasses" },
     name: "Brand Bianca",
     emoji: "👩‍🎨",
     section: "campaign",
-    desk: { x: 15, y: 3.3 },
+    desk: { x: 16, y: 3.5 },
     habits: [
       { away: "coffee", weight: 4 },
       { away: "meeting", weight: 2 },
@@ -245,10 +340,11 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: "chad",
+    look: { hair: "#e8c45a", skin: "#f0c09a", shirt: "#f4f4f4", pants: "#2a3550", extra: "tie" },
     name: "Closer Chad",
     emoji: "🕴️",
     section: "revenue",
-    desk: { x: 6, y: 9.3 },
+    desk: { x: 6, y: 9.5 },
     habits: [
       { away: "call", weight: 4 },
       { away: "lunch", weight: 2 },
@@ -276,10 +372,11 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: "nikhil",
+    look: { hair: "#1d1d1d", skin: "#b9805a", shirt: "#5aa36b", pants: "#3b3b3b", extra: "glasses" },
     name: "No-Budget Nikhil",
     emoji: "🧮",
     section: "budget",
-    desk: { x: 26, y: 9.3 },
+    desk: { x: 26, y: 9.5 },
     habits: [
       { away: "lunch", weight: 3 },
       { away: "meeting", weight: 2 },
@@ -307,10 +404,11 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: "hema",
+    look: { hair: "#2a1a12", skin: "#c98d66", shirt: "#8a62c9", pants: "#2c2c3c", extra: "bun" },
     name: "HR Hema",
     emoji: "👩‍💼",
     section: "people",
-    desk: { x: 6, y: 14.3 },
+    desk: { x: 7, y: 15.5 },
     habits: [
       { away: "meeting", weight: 3 },
       { away: "coffee", weight: 2 },
@@ -338,10 +436,11 @@ export const NPCS: NpcDef[] = [
   },
   {
     id: "ishaan",
+    look: { hair: "#14100c", skin: "#a8724d", shirt: "#f2a33a", pants: "#3f5a7a", extra: "cap" },
     name: "Intern Ishaan",
     emoji: "🧑‍🎓",
     section: null,
-    desk: { x: 26.4, y: 14.4 },
+    desk: { x: 27.5, y: 14.6 },
     habits: [{ away: "sleeping", weight: 10 }],
     wakeLine: "I'M UP! I've been learning. Here's a tip: coffee bribes skip the small talk.",
     dialogs: [
@@ -359,7 +458,7 @@ export const NPCS: NpcDef[] = [
 
 export const npcById = (id: string) => NPCS.find((n) => n.id === id);
 
-export const CEO = { name: "The CEO", emoji: "🦍" };
+export const CEO = { name: "The CEO", emoji: "👔" };
 
 export type OfficeEvent = { id: string; title: string; text: string; seconds: number };
 export const EVENTS: OfficeEvent[] = [
@@ -393,6 +492,9 @@ export function resultTitle(minLeft: number) {
 export function isBlocked(x: number, y: number, r = 0.32) {
   if (x - r < 1 || y - r < 1 || x + r > MAP_W - 1 || y + r > MAP_H - 1) return true;
   for (const o of OBSTACLES) {
+    if (x + r > o.x && x - r < o.x + o.w && y + r > o.y && y - r < o.y + o.h) return true;
+  }
+  for (const o of WALLS) {
     if (x + r > o.x && x - r < o.x + o.w && y + r > o.y && y - r < o.y + o.h) return true;
   }
   return false;
