@@ -5,6 +5,7 @@ import { TopAppBar } from "@/components/chaos/TopAppBar";
 import { SideNavBar } from "@/components/chaos/SideNavBar";
 import { SiteFooter } from "@/components/chaos/SiteFooter";
 import { SCENARIOS, saveResults, scoreRun, type Choice } from "@/lib/chaos-game";
+import { LevelReveal, useLevelReveal } from "@/components/chaos/LevelReveal";
 
 const TITLE = "Scenarios — Corporate Chaos";
 const DESC =
@@ -47,6 +48,7 @@ function ScenariosScreen() {
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<Choice[]>([]);
+  const [showMap, setShowMap] = useLevelReveal(1);
 
   const scenario = SCENARIOS[index]!;
   const stress = Math.min(
@@ -68,6 +70,7 @@ function ScenariosScreen() {
   return (
     <div className="flex min-h-screen flex-col">
       <TopAppBar showBack />
+      {showMap && <LevelReveal level={1} onDone={() => setShowMap(false)} />}
       <div className="flex flex-1 pt-16">
         <SideNavBar />
         <div className="flex flex-1 flex-col lg:ml-64">

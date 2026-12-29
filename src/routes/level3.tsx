@@ -4,6 +4,7 @@ import { Icon } from "@/components/chaos/Icon";
 import { TopAppBar } from "@/components/chaos/TopAppBar";
 import { SideNavBar } from "@/components/chaos/SideNavBar";
 import { ReportToHRModal } from "@/components/chaos/ReportToHRModal";
+import { LevelReveal, useLevelReveal } from "@/components/chaos/LevelReveal";
 import { OfficeCanvas, type Mover, type OtherPlayer } from "@/components/level3/OfficeCanvas";
 import {
   AWAY_INFO,
@@ -80,6 +81,7 @@ function Level3Page() {
   const [nearby, setNearby] = useState<Nearby | null>(null);
   const [hostGone, setHostGone] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showMap, setShowMap] = useLevelReveal(3);
 
   const myIdRef = useRef("");
   const simRef = useRef<OfficeSim | null>(null);
@@ -443,6 +445,7 @@ function Level3Page() {
     <div className="flex min-h-screen flex-col">
       <TopAppBar showBack onReport={() => setShowHR(true)} />
       {showHR && <ReportToHRModal onClose={() => setShowHR(false)} />}
+      {showMap && phase === "lobby" && <LevelReveal level={3} onDone={() => setShowMap(false)} />}
       <div className="flex flex-1 pt-16">
         {phase !== "playing" && <SideNavBar />}
         <main
@@ -460,6 +463,7 @@ function Level3Page() {
               onSolo={startSolo}
               onCreate={createRoom}
               onJoin={joinRoom}
+              onMap={() => setShowMap(true)}
             />
           )}
           {phase === "waiting" && room && (
@@ -516,6 +520,7 @@ function Lobby({
   onSolo,
   onCreate,
   onJoin,
+  onMap,
 }: {
   name: string;
   setName: (s: string) => void;
@@ -525,13 +530,23 @@ function Lobby({
   onSolo: () => void;
   onCreate: () => void;
   onJoin: () => void;
+  onMap: () => void;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-container-max flex-col gap-6 py-6">
       <section className="relative overflow-hidden rounded-xl border-2 border-primary bg-surface-container-high p-6 shadow-sticker md:p-8">
-        <span className="w-fit rounded border border-tertiary-fixed bg-tertiary px-3 py-1 font-label text-label-sm font-bold text-on-tertiary uppercase tracking-widest">
-          Level 3 · Beta
-        </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="w-fit rounded border border-tertiary-fixed bg-tertiary px-3 py-1 font-label text-label-sm font-bold text-on-tertiary uppercase tracking-widest">
+            Level 3 · Beta
+          </span>
+          <button
+            type="button"
+            onClick={onMap}
+            className="rounded-lg border-2 border-outline-variant px-3 py-1.5 font-label text-label-sm uppercase text-on-surface-variant hover:border-primary hover:text-primary"
+          >
+            🗺️ Map
+          </button>
+        </div>
         <h1 className="mt-4 font-display text-headline-lg tracking-tight text-primary uppercase md:text-display-lg">
           The Deliverable
         </h1>

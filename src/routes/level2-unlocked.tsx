@@ -6,6 +6,7 @@ import { SideNavBar } from "@/components/chaos/SideNavBar";
 import { SiteFooter } from "@/components/chaos/SiteFooter";
 import { loadResults } from "@/lib/chaos-game";
 import { matchPersona } from "@/lib/personas";
+import { LevelReveal, useLevelReveal } from "@/components/chaos/LevelReveal";
 
 const TITLE = "Level 2 Unlocked — Corporate Chaos";
 const DESC =
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/level2-unlocked")({
 
 function Level2UnlockedScreen() {
   const [personaName, setPersonaName] = useState<string>("the jungle");
+  const [showMap, setShowMap] = useLevelReveal(2);
 
   useEffect(() => {
     const saved = loadResults();
@@ -36,6 +38,7 @@ function Level2UnlockedScreen() {
   return (
     <div className="flex min-h-screen flex-col">
       <TopAppBar showBack />
+      {showMap && <LevelReveal level={2} onDone={() => setShowMap(false)} />}
       <div className="flex flex-1 pt-16">
         <SideNavBar />
         <main className="flex min-h-[calc(100vh-4rem)] flex-1 flex-col p-margin-mobile lg:ml-64 lg:p-margin-desktop">
@@ -104,6 +107,13 @@ function Level2UnlockedScreen() {
               <h2 className="font-display text-headline-sm text-error uppercase">
                 Level 2 Coming Soon
               </h2>
+              <button
+                type="button"
+                onClick={() => setShowMap(true)}
+                className="rounded-lg border-2 border-outline-variant px-4 py-2 font-label text-label-sm uppercase text-on-surface-variant hover:border-primary hover:text-primary"
+              >
+                🗺️ View the Level 2 map
+              </button>
               <p className="max-w-md font-body text-body-md text-on-surface-variant">
                 The jungle drive to destination is being paved by underpaid
                 interns. Check back shortly — the road will be open before your
