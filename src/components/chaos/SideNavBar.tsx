@@ -59,12 +59,13 @@ export function SideNavBar() {
           hint="Jungle drive — reach the destination"
           unlocked={level1Done}
         />
-        <LockedLevel
-          icon="apartment"
-          label="Level 3"
-          hint="Jungle office simulation — manage the chaos"
-          unlocked={false}
-        />
+        <Link to="/level3" className={BASE} activeProps={{ className: ACTIVE }}>
+          <Icon name="apartment" />
+          <span className="font-label text-label-sm">Level 3</span>
+          <span className="ml-auto rounded border border-tertiary px-1.5 py-0.5 font-label text-[9px] text-tertiary uppercase">
+            Beta
+          </span>
+        </Link>
       </nav>
 
       <button
