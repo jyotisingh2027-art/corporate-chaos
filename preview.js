@@ -514,21 +514,37 @@ function startOfficeRenderer(canvas, refs) {
       main.arc(me.target.x * K, me.target.y * K, 8, 0, Math.PI * 2);
       main.stroke();
     }
-    tag(main, "CEO", CEO_SEAT.x * K, CEO_SEAT.y * K - 74, "#f2d36b");
+    tag(main, "CEO", CEO_SEAT.x * K, CEO_SEAT.y * K - 96, "#f2d36b");
+    const labels = [];
     if (snap) {
       for (const n of snap.npcs) {
         const def = npcById(n.id);
         if (!def)
           continue;
         const signed = def.section && snap.sections[def.section];
-        tag(main, def.name + (signed ? " ✓" : ""), n.x * K, n.y * K + 6, signed ? "#7bd88f" : "#ffffff");
+        labels.push({ text: def.name + (signed ? " ✓" : ""), x: n.x * K, y: n.y * K + 6, color: signed ? "#7bd88f" : "#ffffff" });
         if (n.away)
           bubble(main, AWAY_INFO[n.away].bubble, n.x * K + 22, n.y * K - 78 + Math.sin(time * 3) * 2);
       }
     }
     for (const o of others)
-      tag(main, o.name, o.x * K, o.y * K + 6, "#b7f0c2");
-    tag(main, `${nm || "You"} (you)`, me.x * K, me.y * K + 6, "#f2d36b");
+      labels.push({ text: o.name, x: o.x * K, y: o.y * K + 6, color: "#b7f0c2" });
+    labels.push({ text: `${nm || "You"} (you)`, x: me.x * K, y: me.y * K + 6, color: "#f2d36b" });
+    main.font = "bold 12px 'JetBrains Mono', monospace";
+    const placed = [];
+    labels.sort((a, b) => a.y - b.y);
+    for (const l of labels) {
+      const w = main.measureText(l.text).width + 12;
+      let y = l.y;
+      for (let guard = 0;guard < 6; guard++) {
+        const hit = placed.find((p) => Math.abs(p.x - l.x) < (p.w + w) / 2 && Math.abs(p.y - y) < 19);
+        if (!hit)
+          break;
+        y = hit.y + 20;
+      }
+      placed.push({ x: l.x, y, w });
+      tag(main, l.text, l.x, y, l.color);
+    }
     main.fillStyle = "#f2d36b";
     const ay = me.y * K - 82 + Math.sin(time * 5) * 3;
     main.beginPath();
