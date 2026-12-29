@@ -6,6 +6,7 @@ import { SideNavBar } from "@/components/chaos/SideNavBar";
 import { ReportToHRModal } from "@/components/chaos/ReportToHRModal";
 import { LevelReveal, useLevelReveal } from "@/components/chaos/LevelReveal";
 import { OfficeCanvas, type Mover, type OtherPlayer } from "@/components/level3/OfficeCanvas";
+import { CrisisHero, RoleBadge } from "@/components/level3/CrisisHero";
 import {
   AWAY_INFO,
   CEO_SPOT,
@@ -534,38 +535,11 @@ function Lobby({
 }) {
   return (
     <div className="mx-auto flex w-full max-w-container-max flex-col gap-6 py-6">
-      <section className="relative overflow-hidden rounded-xl border-2 border-primary bg-surface-container-high p-6 shadow-sticker md:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="w-fit rounded border border-tertiary-fixed bg-tertiary px-3 py-1 font-label text-label-sm font-bold text-on-tertiary uppercase tracking-widest">
-            Level 3 · Beta
-          </span>
-          <button
-            type="button"
-            onClick={onMap}
-            className="rounded-lg border-2 border-outline-variant px-3 py-1.5 font-label text-label-sm uppercase text-on-surface-variant hover:border-primary hover:text-primary"
-          >
-            🗺️ Map
-          </button>
-        </div>
-        <h1 className="mt-4 font-display text-headline-lg tracking-tight text-primary uppercase md:text-display-lg">
-          The Deliverable
-        </h1>
-        <p className="mt-3 max-w-2xl font-body text-body-md text-on-surface">
-          You survived the jungle drive and reached the office. Bad news: the{" "}
-          <span className="font-bold text-tertiary">Q4 Strategy Deck</span> is due to the CEO at{" "}
-          <span className="font-bold text-error">6:00 PM</span>. You need sign-offs from Engineering,
-          Marketing, Sales, Finance and HR. They are all… busy.
-        </p>
-        {inviteRoom && (
-          <div className="mt-4 flex items-center gap-2 rounded-lg border-2 border-dashed border-tertiary bg-tertiary-container/30 px-4 py-3 font-label text-label-sm text-tertiary uppercase">
-            <Icon name="mail" filled /> You've been invited to office room {inviteRoom}
-          </div>
-        )}
-      </section>
+      <CrisisHero inviteRoom={inviteRoom} onMap={onMap} />
 
       <section className="rounded-xl border-2 border-surface-variant bg-surface-container p-6 shadow-sticker">
         <label className="font-label text-label-sm text-tertiary uppercase tracking-widest" htmlFor="l3-name">
-          Your name on the badge
+          Sign in at reception — your name
         </label>
         <input
           id="l3-name"
@@ -577,31 +551,12 @@ function Lobby({
         />
 
         <p className="mt-6 font-label text-label-sm text-tertiary uppercase tracking-widest">
-          Pick your role (any role, every time)
+          Grab an ID badge (any role, every time)
         </p>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {ROLES.map((r) => {
-            const on = r.id === role;
-            return (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setRole(r.id)}
-                aria-pressed={on}
-                className={`flex flex-col gap-1 rounded-lg border-2 p-4 text-left transition-all ${
-                  on
-                    ? "border-primary bg-primary-container/40 shadow-sticker"
-                    : "border-outline-variant bg-surface-container-low hover:border-primary/60"
-                }`}
-              >
-                <span className="flex items-center gap-2 font-display text-headline-sm text-primary">
-                  <span aria-hidden>{r.emoji}</span> {r.title}
-                </span>
-                <span className="font-body text-sm italic text-on-surface-variant">"{r.tagline}"</span>
-                <span className="mt-1 font-label text-[11px] leading-snug text-tertiary uppercase">{r.perk}</span>
-              </button>
-            );
-          })}
+        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          {ROLES.map((r) => (
+            <RoleBadge key={r.id} roleId={r.id} on={r.id === role} name={name} onPick={() => setRole(r.id)} />
+          ))}
         </div>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
